@@ -94,6 +94,39 @@ describe("CloudflareApi", () => {
 			expect(containers[1]?.version).toBeUndefined();
 		});
 
+		it("queries Durable Object scheduled applications by their dashed id", async () => {
+			const customFetcher = vi.fn().mockImplementation(
+				async () =>
+					new Response(
+						JSON.stringify({
+							data: {
+								viewer: {
+									accounts: [{ containersMetricsAdaptiveGroups: [] }],
+								},
+							},
+							errors: null,
+						}),
+					),
+			);
+
+			const api = createCloudflareApi(
+				"test-account",
+				"test-token",
+				customFetcher,
+			);
+
+			await api.getContainerMetrics("0123456789abcdef0123456789abcdef");
+			await api.getContainerMetrics("fedcba98-7654-3210-fedc-ba9876543210");
+
+			const applicationIds = customFetcher.mock.calls.map(
+				([, init]) => JSON.parse(init.body).variables.applicationId,
+			);
+			expect(applicationIds).toEqual([
+				"01234567-89ab-cdef-0123-456789abcdef",
+				"fedcba98-7654-3210-fedc-ba9876543210",
+			]);
+		});
+
 		it("sets a descriptive user agent on GraphQL requests", async () => {
 			const customFetcher = vi.fn().mockResolvedValue(
 				new Response(

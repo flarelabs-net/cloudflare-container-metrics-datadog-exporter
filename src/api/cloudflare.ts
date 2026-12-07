@@ -127,7 +127,7 @@ export class CloudflareApi {
 			accountTag: this.config.accountId,
 			datetimeStart: start.toISOString(),
 			datetimeEnd: now.toISOString(),
-			applicationId,
+			applicationId: toAnalyticsApplicationId(applicationId),
 		};
 
 		const response = await this.fetcher(this.graphqlUrl, {
@@ -186,4 +186,17 @@ export function createCloudflareApi(
 	fetcher?: typeof fetch,
 ): CloudflareApi {
 	return new CloudflareApi({ accountId, apiToken, fetcher });
+}
+
+/**
+ * The REST API returns Durable Object scheduled applications' ids without dashes,
+ * but GraphQL Analytics keys applicationId as a dashed UUID, so an undashed id
+ * matches no groups.
+ */
+export function toAnalyticsApplicationId(applicationId: string): string {
+	const match =
+		/^([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})$/i.exec(
+			applicationId,
+		);
+	return match ? match.slice(1).join("-") : applicationId;
 }
